@@ -45,7 +45,20 @@ a{color:inherit}
 .foot{margin-top:24px;font-size:12px;color:var(--mut)}
 .app.open .hide-open{display:none}
 .houses{flex:1;display:flex;gap:1px;background:#2a2622}
-.panel{position:relative;flex:1 1 0;overflow:hidden;background:linear-gradient(180deg,#5b6f86 0%,#9aa9b6 46%,#d8cfc2 64%,#4a4035 82%,#1a1714 100%);cursor:pointer;transition:flex-grow .6s cubic-bezier(.2,.7,.2,1);outline:none}
+.panel{position:relative;flex:1 1 0;overflow:hidden;background:radial-gradient(38% 26% at 68% 60%,rgb(255 222 160/.95),rgb(255 176 112/.45) 45%,transparent 75%),radial-gradient(120% 40% at 50% 62%,rgb(255 196 140/.55),transparent 70%),linear-gradient(180deg,#1f3768 0%,#35558f 18%,#6a76b0 34%,#b58fb4 46%,#e9a39a 54%,#f6c08a 60%,#f1d2a6 63.5%,#8a6a52 70%,#4a3a2e 84%,#1a1714 100%);cursor:pointer;transition:flex-grow .6s cubic-bezier(.2,.7,.2,1);outline:none}
+.panel::before{content:"";position:absolute;inset:0 0 38% 0;pointer-events:none;opacity:.9;
+ background:
+  radial-gradient(16% 8% at 14% 22%,rgb(255 238 232/.7),rgb(255 220 210/.25) 55%,transparent 72%),
+  radial-gradient(10% 6% at 22% 19%,rgb(255 238 232/.7),rgb(255 220 210/.25) 55%,transparent 72%),
+  radial-gradient(12% 6% at 28% 23%,rgb(255 238 232/.7),rgb(255 220 210/.25) 55%,transparent 72%),
+  radial-gradient(18% 8% at 60% 13%,rgb(255 238 232/.7),rgb(255 220 210/.25) 55%,transparent 72%),
+  radial-gradient(10% 6% at 68% 11%,rgb(255 238 232/.7),rgb(255 220 210/.25) 55%,transparent 72%),
+  radial-gradient(12% 6% at 74% 15%,rgb(255 238 232/.7),rgb(255 220 210/.25) 55%,transparent 72%),
+  radial-gradient(20% 6% at 40% 36%,rgb(255 238 232/.7),rgb(255 220 210/.25) 55%,transparent 72%),
+  radial-gradient(12% 5% at 88% 32%,rgb(255 238 232/.7),rgb(255 220 210/.25) 55%,transparent 72%);
+ background-size:200% 100%;animation:awan 90s linear infinite}
+@keyframes awan{from{background-position:0 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.panel::before{animation:none}}
 .panel .night{position:absolute;inset:0;background:radial-gradient(90% 75% at 50% 45%,#2b2520,var(--dark) 75%);opacity:0;transition:opacity .6s ease;pointer-events:none}
 .panel.plan .night{opacity:1}
 .panel:focus-visible{box-shadow:inset 0 0 0 2px var(--amb)}
