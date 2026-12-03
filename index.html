@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CariKos Araya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, confident property showroom; the place does the talking, the interface stays out of the way.
+   IDEA: an architect's presentation board: a paper title sheet beside three tall model photographs; open one and walk through it.
+   PICTURE: live 3D houses in edge-to-edge panels; a pulled-out floor; then a rendered walk-through you scroll, with small hotspot dots.
+   COLOUR and TYPE: warm paper #f3f0ea and ink #191714 for the sheet, warm near-black #12100e behind the models, one amber #c98a3e for light; Instrument Sans only.
+   LAYOUT: paper sheet left + three panels split by hairlines (as sketched); story below in plain rules and columns; no cards, no glass, no pills. */
+:root{color-scheme:light dark;--paper:light-dark(#f3f0ea,#151311);--ink:light-dark(#191714,#efe9df);--mut:light-dark(#6f6a62,#a39b8f);--rule:light-dark(#d9d3c8,#2f2a24);--tint:light-dark(#ebe6dd,#1d1a17);--dark:#12100e;--amb:light-dark(#b87a32,#d99a4e);--on:#f4efe7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:500;line-height:1.02;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+.link{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:500;border-bottom:1px solid currentColor;line-height:1.2;padding-top:2px}
+.link:hover{color:var(--amb)}
+:focus-visible{outline:2px solid var(--amb);outline-offset:3px}
+.app{display:flex;height:100vh;min-height:600px;background:var(--dark)}
+.side{flex:0 0 34%;background:var(--paper);padding:28px clamp(20px,3vw,44px);display:flex;flex-direction:column;transition:flex-basis .6s cubic-bezier(.2,.7,.2,1);overflow:auto}
+.app.open .side{flex-basis:280px}
+.brand{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.brand b{font-weight:600}
+.brand span{color:var(--mut)}
+.side h1{font-size:clamp(56px,6.4vw,104px);margin-top:auto;padding-top:40px}
+.app.open .side h1{font-size:44px}
+.intro{color:var(--mut);max-width:30em;margin-top:18px}
+.controls{display:flex;gap:18px;margin-top:28px;border-top:1px solid var(--ink);padding-top:12px;font-size:13px;flex-wrap:wrap}
+.controls label{display:flex;align-items:center;gap:8px;color:var(--mut)}
+.controls select{font:500 14px "Instrument Sans",sans-serif;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);min-height:40px;padding:0 4px}
+.list{margin-top:6px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--rule);transition:padding .3s ease-out}
+.item:hover,.item.on{padding-left:10px}
+.item.on b{color:var(--amb)}
+.item b{font-weight:500;font-size:17px}
+.item .pr{font-variant-numeric:tabular-nums;white-space:nowrap}
+.item small{color:var(--mut);font-size:13px;grid-column:1/-1}
+.foot{margin-top:24px;font-size:12px;color:var(--mut)}
+.app.open .hide-open{display:none}
+.houses{flex:1;display:flex;gap:1px;background:#2a2622}
+.panel{position:relative;flex:1 1 0;overflow:hidden;background:linear-gradient(180deg,#5b6f86 0%,#9aa9b6 46%,#d8cfc2 64%,#4a4035 82%,#1a1714 100%);cursor:pointer;transition:flex-grow .6s cubic-bezier(.2,.7,.2,1);outline:none}
+.panel .night{position:absolute;inset:0;background:radial-gradient(90% 75% at 50% 45%,#2b2520,var(--dark) 75%);opacity:0;transition:opacity .6s ease;pointer-events:none}
+.panel.plan .night{opacity:1}
+.panel:focus-visible{box-shadow:inset 0 0 0 2px var(--amb)}
+.app.open .panel{flex-grow:.12}
+.app.open .panel.big{flex-grow:6;cursor:default}
+.panel canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;left:20px;right:16px;z-index:2;color:var(--on);pointer-events:none;transition:opacity .5s;text-shadow:0 1px 12px rgb(0 0 0/.35)}
+.cap small{display:block;font-size:12px;opacity:.8}
+.cap h2{font-size:clamp(24px,2.3vw,34px)}
+.panel[data-i="0"] .cap{top:12%}.panel[data-i="1"] .cap{top:44%}.panel[data-i="2"] .cap{top:6%}
+.app.open .panel:not(.big) .cap{opacity:0}
+.app.open .panel.big .cap{top:24px}
+.panel.plan .cap{opacity:0}
+.vert{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;padding-bottom:24px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;z-index:2;pointer-events:none;color:var(--on)}
+.app.open .panel:not(.big) .vert{display:flex;align-items:flex-start;padding-top:24px}
+.load{position:absolute;left:20px;bottom:18px;right:20px;font-size:12px;color:var(--on);z-index:2}
+.load button{text-decoration:underline;margin-left:8px}
+.tip{position:fixed;z-index:30;pointer-events:none;color:var(--on);background:rgb(18 16 14/.82);padding:8px 10px;font-size:12px;line-height:1.4;max-width:220px;opacity:0;transition:opacity .2s}
+.tip.on{opacity:1}
+.tip b{display:block;font-size:14px;font-weight:500}
+.hint{position:absolute;left:20px;bottom:18px;font-size:12px;color:var(--on);z-index:3;opacity:0;transition:opacity .4s;pointer-events:none}
+.panel.big:not(.plan) .hint{opacity:.85}
+.top{position:absolute;top:22px;right:22px;display:none;gap:22px;z-index:6;color:var(--on);font-size:13px}
+.panel.big .top{display:flex}
+.top button{min-height:32px;border-bottom:1px solid rgb(244 239 231/.5)}
+.info{position:absolute;left:24px;bottom:24px;z-index:5;color:var(--on);max-width:420px;opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s;pointer-events:none}
+.panel.plan.ready .info{opacity:1;transform:none;pointer-events:auto}
+.info small{font-size:12px;opacity:.75}
+.info h3{font-size:clamp(30px,3vw,44px);margin:4px 0 10px}
+.info p{font-size:14px;opacity:.85}
+.info .acts{display:flex;gap:24px;margin-top:14px}
+.toast{position:absolute;left:24px;top:24px;font-size:13px;color:var(--on);z-index:9;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+/* ---- walkthrough layar penuh ---- */
+.walk{position:fixed;inset:0;z-index:50;background:#0b0a09;display:none;color:var(--on);user-select:none;-webkit-user-select:none;touch-action:none}
+.walk.on{display:block}
+.walk canvas{position:absolute;inset:0;width:100%;height:100%}
+.wnav{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 24px;font-size:13px;background:linear-gradient(rgb(0 0 0/.35),transparent)}
+.wnav b{font-weight:600}
+.wnav .mid{opacity:.8}
+.wnav button{min-height:36px;border-bottom:1px solid rgb(244 239 231/.5)}
+.dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;display:grid;place-items:center;transition:opacity .25s}
+.dot i{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgb(255 255 255/.22),0 1px 6px rgb(0 0 0/.4)}
+.dot span{position:absolute;left:22px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;line-height:1.35;background:rgb(18 16 14/.78);padding:6px 9px;opacity:0;transition:opacity .2s;pointer-events:none}
+.dot span b{display:block;font-size:13px;font-weight:500}
+.dot:hover span,.dot:focus-visible span,.dot.open span{opacity:1}
+.wfoot{position:absolute;left:24px;right:24px;bottom:20px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px}
+.wfoot h3{font-size:clamp(22px,2.2vw,30px);margin-top:2px}
+.wfoot .r{text-align:right;opacity:.8}
+.bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgb(255 255 255/.15)}
+.bar i{display:block;height:100%;width:0;background:var(--on)}
+.wload{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;opacity:.8}
+/* ---- cerita ---- */
+.band{padding:clamp(56px,9vw,140px) clamp(20px,5vw,72px)}
+.wrap{max-width:1240px;margin:0 auto}
+.display{font-size:clamp(44px,7vw,112px);max-width:12em}
+.line{display:block;opacity:0;transform:translateY(24px);transition:opacity .6s ease-out,transform .6s ease-out}
+.in .line{opacity:1;transform:none}.in .line+.line{transition-delay:.15s}
+.lede{color:var(--mut);font-size:17px;max-width:34em;margin-top:24px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(40px,7vw,96px);border-top:1px solid var(--ink)}
+.stats div{padding:14px 16px 0 0}
+.stats b{display:block;font-size:clamp(36px,4.6vw,64px);font-weight:500;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mut);font-size:13px}
+.head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:12px;margin-bottom:24px;gap:16px}
+.head h2{font-size:clamp(28px,3vw,40px)}
+.head span{color:var(--mut);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.kc{text-align:left}
+.kc img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--tint);transition:filter .4s,transform .5s ease-out}
+.kc{overflow:hidden}.kc:hover img{transform:scale(1.02)}
+.kc:hover img{filter:brightness(1.06)}
+.kc div{display:flex;justify-content:space-between;gap:12px;padding-top:12px;border-bottom:1px solid var(--rule);padding-bottom:12px}
+.kc h3{font-size:21px}
+.kc p{color:var(--mut);font-size:13px;margin-top:2px}
+.kc .pr{white-space:nowrap;font-variant-numeric:tabular-nums}
+.gallery{display:grid;grid-template-columns:2fr 1fr;gap:24px}
+.gallery figure{margin:0}
+.gallery img{display:block;width:100%;height:100%;object-fit:cover}
+.gallery .a{aspect-ratio:16/10}
+.gallery .col{display:grid;gap:24px;grid-template-rows:1fr 1fr}
+.gallery figcaption{font-size:13px;color:var(--mut);padding-top:8px}
+.map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:start}
+.map svg{width:100%;height:auto;display:block;background:var(--tint)}
+.map svg .k{fill:var(--ink)}.map svg .m{fill:var(--mut)}.map svg .r{stroke:var(--mut)}.map svg .a{fill:var(--amb)}.map svg .al{stroke:var(--amb)}
+.map ul{list-style:none;padding:0;margin:0}
+.map li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding:14px 0}
+.map li b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+.feat svg{width:100%;height:auto;display:block;color:var(--ink);background:var(--tint);padding:18px}
+.feat svg .acc{stroke:var(--amb)}
+.feat h3{font-size:22px;margin-top:16px}
+.feat p{color:var(--mut);font-size:14px;margin-top:6px;max-width:26em}
+.feat .no{font-size:12px;color:var(--mut);display:block;margin-top:14px}
+.proof{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:24px;align-items:end;border-top:1px solid var(--ink);padding-top:18px}
+.proof q{font-size:clamp(22px,2.4vw,32px);line-height:1.2;letter-spacing:-.01em;quotes:none}
+.proof b{display:block;font-size:clamp(34px,4vw,56px);font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.proof span{color:var(--mut);font-size:13px}
+.src{font-size:12px;color:var(--mut);margin-top:16px}
+.cta{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;border-top:1px solid var(--ink);padding-top:22px}
+.cta h2{font-size:clamp(40px,6vw,88px);max-width:10em}
+.cta .link{font-size:18px}
+.side .go{margin-top:22px;align-self:flex-start;font-size:16px}
+footer{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:16px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease-out,transform .6s ease-out}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:820px){
+ .feat{grid-template-columns:minmax(0,1fr)}.proof{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.proof q{grid-column:1/-1}
+ .app{flex-direction:column;height:auto}
+ .side,.app.open .side{flex:none;padding-bottom:20px}
+ .side h1{margin-top:28px;padding-top:0}
+ .houses{height:82vh;min-height:520px}
+ .app.open .panel{flex-grow:.2}
+ .panel[data-i] .cap{top:18px}
+ .app:not(.open) .cap h2{font-size:19px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cards,.map,.gallery{grid-template-columns:minmax(0,1fr)}
+ .kc img{aspect-ratio:4/3}
+ .wfoot h3{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.line,.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <section class="side" aria-label="Cari kos">
+    <div class="brand"><b>CariKos</b><span>The Araya, Malang</span></div>
+    <h1>Cari kos</h1>
+    <p class="intro hide-open">Tiga kos mahasiswa di sekitar BINUS @Malang. Pilih rumahnya, tarik keluar lantainya, lalu berjalan masuk ke kamarnya.</p>
+    <div class="controls hide-open">
+      <label>Urutkan <select id="sort"><option value="harga">Harga</option><option value="jarak">Jarak</option></select></label>
+      <label>Tampilkan <select id="filter"><option value="all">Semua</option><option value="ac">AC + WiFi</option><option value="ver">Terverifikasi</option></select></label>
+    </div>
+    <div class="list" id="list"></div>
+    <button class="link go hide-open" id="heroCta">Mulai tur kamar →</button>
+    <p class="foot hide-open">Harga per bulan, Desember 2026. Gulir untuk ringkasan dan peta.</p>
+  </section>
+  <section class="houses" id="houses" aria-label="Model 3D rumah kos"></section>
+</main>
+
+<section class="band" id="cerita"><div class="wrap">
+  <h2 class="display" data-lines><span class="line">Tiga kos,</span><span class="line">lima menit dari kampus.</span></h2>
+  <p class="lede reveal">Satu kawasan, tiga cara tinggal. Lihat dari luar, buka lantainya, dan jalan sampai ke kamar mandinya sebelum kamu survei langsung.</p>
+  <div class="stats reveal" id="stats"></div>
+</div></section>
+
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head reveal"><h2>Cara melihatnya</h2><span>Tiga langkah, tanpa survei dulu</span></div>
+  <div class="feat">
+    <div class="reveal"><svg viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M40 120V70l40-30 40 30v50M120 120V70l40-30 40 30v50"/><path d="M30 120h180"/><rect x="62" y="84" width="36" height="36"/><rect x="142" y="84" width="36" height="36" class="acc"/><path d="M58 78h44" class="acc"/></svg>
+      <span class="no">01</span><h3>Lihat dari luar</h3><p>Putar model 3D tiap kos. Arahkan kursor ke lantai untuk melihat harga dan kamar kosong.</p></div>
+    <div class="reveal"><svg viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M60 120l60 20 60-20M60 120l60-20 60 20"/><path d="M60 72l60 20 60-20-60-20z" class="acc"/><path d="M60 72v14l60 20 60-20V72"/><path d="M120 30v14M112 38l8-8 8 8" class="acc"/></svg>
+      <span class="no">02</span><h3>Tarik lantainya</h3><p>Klik lantai 1, rumah memudar dan lantainya melayang. Tutupnya terangkat, isi kamar kelihatan dari atas.</p></div>
+    <div class="reveal"><svg viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M30 130L95 40h50l65 90"/><path d="M95 40v40h50V40"/><path d="M108 80v-26h24v26"/><path d="M60 118c10-6 16-6 24 0M150 118c10-6 16-6 24 0" class="acc"/><circle cx="120" cy="104" r="4" class="acc"/></svg>
+      <span class="no">03</span><h3>Jalan masuk ke kamar</h3><p>Gulir untuk berjalan dari tangga ke kamar tidur sampai kamar mandi. Titik kecil menjelaskan tiap fasilitas.</p></div>
+  </div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head reveal"><h2>Rumahnya</h2><span>Ketuk untuk membuka model 3D</span></div>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head reveal"><h2>Di dalam kamar</h2><span>Render 3D, denah tipe 27</span></div>
+  <div class="gallery reveal">
+    <figure><img class="a" src="rooms/kamar.jpg" alt="Kamar tidur dengan kasur kayu, meja belajar, dan tirai hijau" loading="lazy"><figcaption>Kamar tidur</figcaption></figure>
+    <div class="col">
+      <figure><img src="rooms/pintu.jpg" alt="Pintu kamar terbuka dari arah tangga" loading="lazy"><figcaption>Pintu kamar</figcaption></figure>
+      <figure><img src="rooms/mandi.jpg" alt="Kamar mandi dalam dengan kloset dan shower" loading="lazy"><figcaption>Kamar mandi dalam</figcaption></figure>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head reveal"><h2>Jarak ke kampus</h2><span>Google Maps, ke BINUS @Malang</span></div>
+  <div class="map"><svg id="mapsvg" viewBox="0 0 600 420" role="img" aria-label="Peta jarak tiga kos ke BINUS @Malang"></svg><ul id="maplist" class="reveal"></ul></div>
+</div></section>
+
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="proof reveal"><q>Kampus ramai, kamar dekat kampus cepat habis.</q>
+    <div><b>8.000</b><span>kapasitas mahasiswa BINUS @Malang</span></div>
+    <div><b>300</b><span>kamar di University Village</span></div>
+    <div><b>230</b><span>kamar di M-House</span></div></div>
+  <p class="src reveal">Sumber angka: brosur The Araya untuk M-House (2020). Ketersediaan kamar sekarang bisa berbeda.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="cta reveal"><h2>Lihat kamarnya dulu, baru survei.</h2><button class="link" id="endCta">Mulai tur kamar →</button></div>
+</div></section>
+<footer class="band" style="padding-top:0"><div class="wrap" style="display:contents"><span>CariKos · Proyek database kos mahasiswa, The Araya, Malang</span><span>Model 3D dan render adalah ilustrasi, bukan gambar teknis.</span></div></footer>
+
+<div class="walk" id="walk" role="dialog" aria-modal="true" aria-label="Tur kamar">
+  <canvas id="wc"></canvas>
+  <div id="dots"></div>
+  <div class="wnav"><b>CariKos</b><span class="mid" id="wtitle"></span><button id="wclose">Tutup</button></div>
+  <div class="wfoot"><div><span id="wkos"></span><h3 id="wroom"></h3></div><div class="r" id="whelp">Gulir atau geser untuk berjalan</div></div>
+  <div class="bar"><i id="wbar"></i></div>
+  <div class="wload" id="wload">Memuat tur…</div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+{
+const KOS=[
+ {id:'mh',file:'models/mhouse.json',img:'ext_mhouse.jpg',nama:'M House',sub:'Rumah deret beratap pelana',harga:1600000,jarak:0.5,ver:true,tipe:'Campur',ang:200,
+  fas:['AC','WiFi','Kamar mandi dalam','Water heater','Kasur','Meja','Lemari'],kosong:1,total:2,half:0.32},
+ {id:'uv',file:'models/unvil.json',img:'ext_unvil.jpg',nama:'University Village',sub:'Hunian putih modern',harga:1500000,jarak:0.2,ver:false,tipe:'Belum diketahui',ang:90,
+  fas:['Kasur','Meteran listrik per kamar'],kosong:1,total:2,half:0.12},
+ {id:'cz',file:'models/cozy.json',img:'ext_cozy.jpg',nama:'Cozy Araya II',sub:'Kos eksklusif, Cluster Asteria',harga:1400000,jarak:1.3,ver:true,tipe:'Campur',ang:315,
+  fas:['AC','WiFi','TV','Water heater','Kasur','Parkir','CCTV'],kosong:1,total:2,half:0.28}];
+const $=id=>document.getElementById(id);
+const rp=n=>'Rp '+n.toLocaleString('id-ID');
+const km=n=>String(n).replace('.',',')+' km';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const app=$('app');let openId=null;
+
+function renderList(){
+ const s=$('sort').value,f=$('filter').value;
+ const l=KOS.filter(k=>f==='all'||(f==='ac'?k.fas.includes('AC')&&k.fas.includes('WiFi'):k.ver)).sort((a,b)=>a[s]-b[s]);
+ $('list').innerHTML=l.length?l.map(k=>`<button class="item${openId===k.id?' on':''}" data-id="${k.id}"><b>${esc(k.nama)}</b><span class="pr">${rp(k.harga)}</span>
+  <small>${km(k.jarak)} ke kampus · ${k.kosong} kamar kosong · ${k.ver?'pemilik terverifikasi':'belum terverifikasi'}</small></button>`).join('')
+  :'<p class="foot">Tidak ada yang cocok dengan pilihan ini.</p>';
+}
+$('sort').addEventListener('change',renderList);$('filter').addEventListener('change',renderList);
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openPanel(b.dataset.id)});
+$('stats').innerHTML=[[KOS.length,'kos di The Araya'],[km(Math.min(...KOS.map(k=>k.jarak))),'kos terdekat'],['Rp 1,4 jt','mulai per bulan'],[KOS.reduce((a,k)=>a+k.kosong,0),'kamar kosong']]
+ .map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+$('cards').innerHTML=KOS.map(k=>`<button class="kc reveal" data-go="${k.id}"><img src="${k.img}" alt="Tampak luar ${esc(k.nama)}" loading="lazy"><div><span><h3>${esc(k.nama)}</h3><p>${esc(k.sub)} · ${km(k.jarak)}</p></span><span class="pr">${rp(k.harga)}</span></div></button>`).join('');
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;scrollTo({top:0,behavior:reduce?'auto':'smooth'});openPanel(b.dataset.go)});
+{ const cx=300,cy=205,S=165;let g='';
+ [[0.5,'500 m'],[1,'1 km']].forEach(([d,t])=>{g+=`<circle class="r" cx="${cx}" cy="${cy}" r="${d*S}" fill="none" stroke-dasharray="3 5"/><text class="m" x="${cx+d*S+6}" y="${cy-6}" font-size="12" font-family="Instrument Sans">${t}</text>`});
+ g+=`<rect class="k" x="${cx-7}" y="${cy-7}" width="14" height="14"/><text class="k" x="${cx}" y="${cy+28}" text-anchor="middle" font-size="14" font-weight="600" font-family="Instrument Sans">BINUS @Malang</text>`;
+ KOS.forEach(k=>{const a=k.ang*Math.PI/180,x=cx+Math.cos(a)*k.jarak*S,y=cy-Math.sin(a)*k.jarak*S*.85,c=Math.cos(a);
+  const anc=c<-.3?'end':c>.3?'start':'middle',tx=x+(c<-.3?-12:c>.3?12:0),ty=Math.abs(c)>.3?y+5:y-12;
+  g+=`<line class="al" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke-width="1"/><circle class="a" cx="${x}" cy="${y}" r="6"/><text class="k" x="${tx}" y="${ty}" text-anchor="${anc}" font-size="14" font-family="Instrument Sans">${esc(k.nama)}</text>`});
+ $('mapsvg').innerHTML=g;
+ $('maplist').innerHTML=[...KOS].sort((a,b)=>a.jarak-b.jarak).map(k=>`<li><span>${esc(k.nama)}</span><b>${km(k.jarak)} · ${rp(k.harga)}</b></li>`).join('');
+}
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.15});
+document.querySelectorAll('.reveal,[data-lines]').forEach(el=>io.observe(el));
+
+$('houses').innerHTML=KOS.map((k,i)=>`<div class="panel" data-i="${i}" data-id="${k.id}" tabindex="0" role="button" aria-label="Buka ${esc(k.nama)}">
+ <div class="night"></div>
+ <div class="cap"><small>${km(k.jarak)} ke kampus</small><h2>${esc(k.nama)}</h2></div>
+ <div class="vert">${esc(k.nama)}</div>
+ <div class="load" id="load-${k.id}">Memuat model…</div>
+ <div class="hint">Sorot lantai 1, lalu klik untuk menariknya keluar</div>
+ <div class="toast"></div>
+ <div class="top"><button data-act="back">Kembali</button><button data-act="close">Tutup</button></div>
+ <div class="info"><small>Lantai 1 · ${esc(k.sub)}</small><h3>${rp(k.harga)} <span style="font-size:.45em;opacity:.7">per bulan</span></h3>
+  <p>${km(k.jarak)} ke kampus · ${k.kosong} dari ${k.total} kamar kosong · ${k.ver?'pemilik terverifikasi':'pemilik belum terverifikasi'}</p>
+  <p style="margin-top:6px;opacity:.65">${k.fas.map(esc).join(', ')}</p>
+  <div class="acts"><button class="link" data-act="walk">Masuk ke kamar →</button><button class="link" data-act="back" style="opacity:.7">Kembali</button></div></div>
+</div>`).join('');
+
+async function loadModel(url,onBytes){
+ const res=await fetch(url,{cache:'force-cache'});if(!res.ok)throw new Error('HTTP '+res.status+' untuk '+url);
+ let txt;
+ try{const rd=res.body.getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onBytes(n)}
+  txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer())}
+ catch(e){txt=await (await fetch(url)).text()}
+ const j=JSON.parse(txt),bs=atob(j.buffers[0].uri.split(',')[1]),bin=new Uint8Array(bs.length);
+ for(let i=0;i<bs.length;i++)bin[i]=bs.charCodeAt(i);
+ delete j.buffers[0].uri;j.buffers[0].byteLength=bin.length;
+ const jb=new TextEncoder().encode(JSON.stringify(j)),jl=jb.length+(4-jb.length%4)%4,bl=bin.length+(4-bin.length%4)%4,tot=28+jl+bl,out=new ArrayBuffer(tot),dv=new DataView(out),u=new Uint8Array(out);
+ dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,tot,true);
+ dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u.set(jb,20);u.fill(32,20+jb.length,20+jl);
+ dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);u.set(bin,28+jl);
+ return out;
+}
+
+/* ===================== walkthrough ===================== */
+const W={frames:[],n:0,hot:null,t:0,to:0,kos:null,loaded:false,loading:false};
+const wc=$('wc'),wx=wc.getContext('2d');
+const ROOMS=[[0,'Lorong dan tangga'],[.24,'Kamar tidur'],[.68,'Kamar mandi dalam']];
+async function loadWalk(){
+ if(W.loaded||W.loading)return;W.loading=true;
+ try{
+  W.hot=await (await fetch('tur1/hotspots.json')).json();
+  const N=W.hot.count;let done=0;
+  W.frames=await Promise.all(Array.from({length:N},(_,i)=>new Promise(ok=>{const im=new Image();im.decoding='async';
+   im.onload=()=>{done++;$('wload').textContent=`Memuat tur… ${Math.round(done/N*100)}%`;ok(im)};im.onerror=()=>{done++;ok(null)};im.src=`${i<70?'tur1':'tur2'}/${String(i+1).padStart(4,'0')}.jpg`})));
+  W.n=N;W.loaded=true;$('wload').style.display='none';drawWalk(true);
+ }catch(e){$('wload').textContent='Tur gagal dimuat. Tutup lalu coba lagi.'}
+ W.loading=false;
+}
+function sizeWalk(){const d=Math.min(devicePixelRatio,2);wc.width=innerWidth*d;wc.height=innerHeight*d;drawWalk(true)}
+function cover(im){const cw=wc.width,ch=wc.height,s=Math.max(cw/im.width,ch/im.height),w=im.width*s,h=im.height*s;return [(cw-w)/2,(ch-h)/2,w,h,s]}
+function drawWalk(force){
+ if(!W.loaded)return;
+ const f=W.t*(W.n-1),a=Math.floor(f),b=Math.min(W.n-1,a+1),m=f-a;
+ const A=W.frames[a]||W.frames[b];if(!A)return;
+ const C=(m>.5&&W.frames[b])?W.frames[b]:A,r=cover(C);if(C!==W.last||force){wx.drawImage(C,r[0],r[1],r[2],r[3]);W.last=C}
+ $('wbar').style.width=(W.t*100)+'%';
+ const room=[...ROOMS].reverse().find(x=>W.t>=x[0]);$('wroom').textContent=room[1];
+ /* hotspot dari frame terdekat (posisi dihitung di Blender) */
+ const fr=W.hot.frames[String(Math.round(1+W.t*140))]||[],d=Math.min(devicePixelRatio,2);
+ const seen=new Set();
+ fr.forEach(([k,x,y])=>{seen.add(k);let el=$('hs-'+k);
+  if(!el){const lb=W.hot.labels[k];el=document.createElement('button');el.className='dot';el.id='hs-'+k;el.setAttribute('aria-label',lb[0]);
+   el.innerHTML=`<i></i><span><b>${esc(lb[0])}</b>${esc(lb[1])}</span>`;el.onclick=ev=>{ev.stopPropagation();el.classList.toggle('open')};$('dots').appendChild(el)}
+  el.style.left=(r[0]+x*r[2])/d+'px';el.style.top=(r[1]+y*r[3])/d+'px';el.style.opacity=1;el.style.pointerEvents='auto'});
+ document.querySelectorAll('.dot').forEach(el=>{if(!seen.has(el.id.slice(3))){el.style.opacity=0;el.style.pointerEvents='none';el.classList.remove('open')}});
+}
+function walkLoop(){
+ if(!$('walk').classList.contains('on'))return;
+ const d=W.to-W.t;if(Math.abs(d)>.0005){W.t+=d*(reduce?1:.09);drawWalk()}
+ requestAnimationFrame(walkLoop);
+}
+function openWalk(k){
+ W.kos=k;$('wtitle').textContent='Tur kamar · '+k.nama;$('wkos').textContent=k.nama+' · '+rp(k.harga)+' per bulan';
+ $('walk').classList.add('on');document.body.style.overflow='hidden';W.t=0;W.to=0;sizeWalk();loadWalk();requestAnimationFrame(walkLoop);
+ setTimeout(()=>{if(W.to<.2)W.to=.22},500); /* masuk pelan sampai pintu kamar, sisanya digulir */
+ $('wclose').focus();
+}
+function closeWalk(){$('walk').classList.remove('on');document.body.style.overflow='';const v=openId&&views[openId];if(v&&v.mode==='walk'){v.mode='plan';v.el.classList.add('ready');v.ctl.enabled=true}}
+const step=dv=>{W.to=Math.max(0,Math.min(1,W.to+dv))};
+$('walk').addEventListener('wheel',e=>{e.preventDefault();step(e.deltaY/2400)},{passive:false});
+let ty=null;$('walk').addEventListener('pointerdown',e=>{ty=[e.clientX,e.clientY]});
+$('walk').addEventListener('pointermove',e=>{if(!ty)return;const dx=ty[0]-e.clientX,dy=ty[1]-e.clientY;step((Math.abs(dy)>Math.abs(dx)?dy:dx)/900);ty=[e.clientX,e.clientY]});
+addEventListener('pointerup',()=>{ty=null});
+$('wclose').onclick=closeWalk;
+const tourCheapest=()=>openWalk([...KOS].sort((a,b)=>a.harga-b.harga)[0]);
+$('heroCta').onclick=tourCheapest;$('endCta').onclick=tourCheapest;
+addEventListener('resize',()=>{if($('walk').classList.contains('on'))sizeWalk()});
+document.addEventListener('keydown',e=>{
+ if($('walk').classList.contains('on')){if(e.key==='Escape')closeWalk();if(e.key==='ArrowDown'||e.key==='ArrowRight'||e.key===' ')step(.06);if(e.key==='ArrowUp'||e.key==='ArrowLeft')step(-.06);return}
+ if(!openId)return;const v=views[openId];if(v&&e.key==='Escape'){v.mode==='plan'?go(v,'full'):closeAll()}
+});
+
+/* ===================== model 3D ===================== */
+const T=window.THREE;const views={};
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const RISE=1.3;
+function tween(v,pos,tgt,ms=1000){return new Promise(res=>{v.anim={fp:v.cam.position.clone(),ft:v.ctl.target.clone(),tp:pos,tt:tgt,t0:performance.now(),ms:reduce?1:ms,res}})}
+function anim(v,key,to,ms){return new Promise(res=>{(v.vals||(v.vals={}))[key]={from:v[key],to,t0:performance.now(),ms:reduce?1:ms,res}})}
+function fitDist(v,size){return (size/2)/Math.tan(T.MathUtils.degToRad(v.cam.fov)/2)}
+function frameOf(v,mode){
+ const c=v.box.getCenter(new T.Vector3()),s=v.box.getSize(new T.Vector3());
+ if(mode==='half'){const d=fitDist(v,s.y*1.25);return [new T.Vector3(c.x+s.x*v.k.half+d*.35,c.y+s.y*.1,c.z+d),new T.Vector3(c.x+s.x*v.k.half,c.y,c.z)]}
+ if(mode==='full'){const d=fitDist(v,Math.max(s.x/v.cam.aspect,s.y)*1.2);return [new T.Vector3(c.x+d*.45,c.y+s.y*.3,c.z+d*.95),c.clone()]}
+ const ic=v.inBox.getCenter(new T.Vector3()),is=v.inBox.getSize(new T.Vector3());ic.y+=RISE;
+ const r=Math.max(is.x,is.z)*(v.cam.aspect<1?3.4:2.5);
+ return [new T.Vector3(ic.x+r*.8,ic.y+r*1.05,ic.z+r*.95),new T.Vector3(ic.x-is.x*.25,ic.y-is.y*.3,ic.z)];
+}
+function toast(v,t){const el=v.el.querySelector('.toast');el.textContent=t;el.classList.add('on');clearTimeout(v.tt);v.tt=setTimeout(()=>el.classList.remove('on'),2200)}
+async function go(v,mode){
+ if(!v.box||v.busy)return;v.busy=true;
+ const p=v.el,prev=v.mode;v.mode=mode;v.ctl.autoRotate=false;v.ctl.enabled=false;
+ if(mode==='plan'){
+  p.classList.add('plan');
+  await Promise.all([anim(v,'P',1,1400),tween(v,...frameOf(v,'plan'),1600)]);
+  await anim(v,'Q',1,1000);p.classList.add('ready');
+  v.ctl.enabled=true;v.ctl.autoRotate=!reduce;v.ctl.autoRotateSpeed=.35;v.ctl.minDistance=3;v.ctl.maxDistance=30;
+ }else if(prev==='plan'&&(mode==='full'||mode==='half')){
+  p.classList.remove('ready');await anim(v,'Q',0,700);p.classList.remove('plan');
+  await Promise.all([anim(v,'P',0,1200),tween(v,...frameOf(v,mode),1300)]);
+ }else{
+  p.classList.remove('plan','ready');if(v.P)anim(v,'P',0,1);if(v.Q)anim(v,'Q',0,1);
+  await tween(v,...frameOf(v,mode),mode==='half'?900:1000);
+ }
+ if(mode==='full'){v.ctl.enabled=true;const s=v.box.getSize(new T.Vector3()).length();v.ctl.minDistance=s*.3;v.ctl.maxDistance=s*3}
+ v.busy=false;
+}
+function openPanel(id){
+ openId=id;app.classList.add('open');
+ document.querySelectorAll('.panel').forEach(p=>{const big=p.dataset.id===id;p.classList.toggle('big',big);p.setAttribute('aria-expanded',big)});
+ Object.values(views).forEach(v=>{v.busy=false;go(v,v.k.id===id?'full':'half')});renderList();
+}
+function closeAll(){
+ openId=null;app.classList.remove('open');
+ document.querySelectorAll('.panel').forEach(p=>{p.classList.remove('big');p.setAttribute('aria-expanded',false)});
+ Object.values(views).forEach(v=>{v.busy=false;go(v,'half')});renderList();
+}
+$('houses').addEventListener('click',e=>{
+ const p=e.target.closest('.panel');if(!p)return;const v=views[p.dataset.id],k=KOS.find(x=>x.id===p.dataset.id);
+ const a=e.target.closest('[data-act]');
+ if(a){e.stopPropagation();const act=a.dataset.act;
+  if(act==='close')closeAll();
+  else if(act==='back'){v&&v.mode==='plan'?go(v,'full'):closeAll()}
+  else if(act==='walk'){if(v){v.mode='walk';v.el.classList.remove('ready');v.ctl.enabled=false}openWalk(k)}
+  return}
+ if(!p.classList.contains('big'))openPanel(p.dataset.id);
+});
+$('houses').addEventListener('keydown',e=>{const p=e.target.closest('.panel');if(p&&e.target===p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const v=views[p.dataset.id];p.classList.contains('big')?v&&go(v,'plan'):openPanel(p.dataset.id)}});
+
+const tip=$('tip');
+if(!T||!T.GLTFLoader){document.querySelectorAll('.load').forEach(l=>l.textContent='Model 3D tidak bisa dimuat di perangkat ini.')}
+else{
+ KOS.forEach(k=>{
+  const el=document.querySelector(`.panel[data-id="${k.id}"]`);
+  let r;try{r=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){$('load-'+k.id).textContent='Browser ini tidak bisa menampilkan 3D (WebGL mati).';return}
+  r.setPixelRatio(Math.min(devicePixelRatio,1.75));r.outputEncoding=T.sRGBEncoding;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.0;
+  el.querySelector('.night').after(r.domElement);
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.05,500);
+  const hemi=new T.HemisphereLight(0xfff1e0,0x4a4036,.8);sc.add(hemi);
+  const sun=new T.DirectionalLight(0xffd8a8,1.8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sc.add(sun,sun.target);
+  const warm1=new T.PointLight(0xffa64a,0,9,1.6),warm2=new T.PointLight(0xffc27a,0,7,1.6);sc.add(warm1,warm2);
+  const ctl=new T.OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.enabled=false;ctl.maxPolarAngle=Math.PI*.49;
+  const v={k,el,r,sc,cam,ctl,hemi,sun,warm1,warm2,mode:'half',P:0,Q:0,hoverTo:0,fade:[],drape:[]};views[k.id]=v;
+  const start=()=>loadModel(k.file,b=>{const l=$('load-'+k.id);if(l)l.textContent=`Memuat model… ${(b/1048576).toFixed(1)} MB`})
+  .then(buf=>new Promise((ok,no)=>new T.GLTFLoader().parse(buf,'',ok,no)))
+  .then(g=>{
+   const root=g.scene;
+   v.atas=root.getObjectByName('ATAS');v.dalam=root.getObjectByName('DALAM');v.luar=root.getObjectByName('LUAR');
+   root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const m=o.material;
+    if(/Kaca|Vitrase/.test(m.name)){m.transparent=true;m.opacity=/Bening/.test(m.name)?.2:/Vitrase/.test(m.name)?.5:.85;m.depthWrite=false;if('transmission'in m)m.transmission=0}});
+   [v.luar,v.atas].forEach(gp=>gp&&gp.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;v.fade.push([o.material,o.material.opacity])}}));
+   if(v.dalam)v.dalam.traverse(o=>{if(o.isMesh&&/Vitrase|Gorden/.test(o.material.name)){o.material=o.material.clone();o.material.transparent=true;v.drape.push([o.material,o.material.opacity])}});
+   sc.add(root);
+   const vis=new T.Box3();[v.atas,v.luar].forEach(o=>{if(o)o.traverse(m=>{if(m.isMesh&&!/^Dasar/.test(m.name))vis.expandByObject(m)})});
+   v.box=vis;v.inBox=new T.Box3().setFromObject(v.dalam||root);
+   const ib=v.inBox,is=ib.getSize(new T.Vector3()),ic=ib.getCenter(new T.Vector3());
+   v.plate=new T.Mesh(new T.BoxGeometry(is.x+.5,.3,is.z+.5),new T.MeshStandardMaterial({color:0xe7e1d6,roughness:.85,transparent:true,opacity:0}));
+   v.plate.position.set(ic.x,ib.min.y-.15,ic.z);v.plate.receiveShadow=true;sc.add(v.plate);
+   v.lid=new T.Mesh(new T.BoxGeometry(is.x+.6,.12,is.z+.6),new T.MeshStandardMaterial({color:0xd9cfbf,roughness:.6,transparent:true,opacity:0,depthWrite:false}));
+   v.lid.position.set(ic.x,ib.max.y+.08,ic.z);sc.add(v.lid);
+   const bs=vis.getSize(new T.Vector3()),bc=vis.getCenter(new T.Vector3()),f1=ib.max.y-vis.min.y,f2=Math.min(3,vis.max.y-ib.max.y);
+   const gm=()=>new T.MeshBasicMaterial({color:0xffb45a,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending});
+   v.g1=new T.Mesh(new T.BoxGeometry(bs.x+.06,f1,bs.z+.06),gm());v.g1.position.set(bc.x,vis.min.y+f1/2,bc.z);
+   v.g2=new T.Mesh(new T.BoxGeometry(bs.x+.06,f2,bs.z+.06),gm());v.g2.position.set(bc.x,ib.max.y+f2/2,bc.z);
+   sc.add(v.g1,v.g2);v.floorY=ib.max.y;
+   const R=bs.length();sun.position.set(bc.x+bs.x,bc.y+bs.y*3,bc.z+bs.z*2);sun.target.position.copy(bc);
+   Object.assign(sun.shadow.camera,{left:-R,right:R,top:R,bottom:-R,far:R*6});sun.shadow.camera.updateProjectionMatrix();
+   warm1.position.set(ic.x,ib.max.y-.6,ic.z+is.z*.25);warm2.position.set(ic.x+is.x*.25,ib.max.y-.6,ic.z-is.z*.25);
+   const ld=$('load-'+k.id);if(ld)ld.remove();
+   const md=openId===k.id?'full':'half',f=frameOf(v,md);cam.position.copy(f[0]);ctl.target.copy(f[1]);v.mode=md;
+  }).catch(err=>{const l=$('load-'+k.id);if(!l)return;console.error('CariKos model',k.id,err);
+   l.innerHTML='Model gagal dimuat: '+esc((err&&err.message)||err)+'<button>Coba lagi</button>';
+   l.querySelector('button').onclick=ev=>{ev.stopPropagation();l.textContent='Memuat model…';start()}});
+  start();
+  const ray=new T.Raycaster(),m2=new T.Vector2();let down=null;
+  const hit=e=>{const b=r.domElement.getBoundingClientRect();m2.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+   ray.setFromCamera(m2,cam);return ray.intersectObjects([v.luar,v.atas].filter(Boolean),true).find(h=>!/^Dasar/.test(h.object.name))};
+  r.domElement.addEventListener('pointermove',e=>{
+   if(!v.box||!(v.mode==='half'||v.mode==='full')||v.busy||e.pointerType==='touch'){tip.classList.remove('on');v.hoverTo=0;return}
+   const h=hit(e);v.hoverTo=h?(h.point.y<v.floorY?1:2):0;
+   if(h){tip.innerHTML=v.hoverTo===1?`<b>Lantai 1 · ${esc(k.nama)}</b>${rp(k.harga)} per bulan · ${k.kosong} kamar kosong`:`<b>Lantai 2 · ${esc(k.nama)}</b>Kamar penuh`;
+    tip.style.left=Math.min(innerWidth-230,e.clientX+16)+'px';tip.style.top=Math.min(innerHeight-70,e.clientY+16)+'px';tip.classList.add('on')}
+   else tip.classList.remove('on');
+  });
+  r.domElement.addEventListener('pointerleave',()=>{v.hoverTo=0;tip.classList.remove('on')});
+  r.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+  r.domElement.addEventListener('pointerup',e=>{
+   if(!el.classList.contains('big')||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6||v.mode!=='full'||v.busy)return;
+   const h=hit(e);if(!h)return;tip.classList.remove('on');v.hoverTo=0;
+   if(e.pointerType!=='touch'&&h.point.y>=v.floorY){toast(v,'Lantai 2 penuh. Pilih lantai 1.');return}
+   go(v,'plan');
+  });
+ });
+ const size=()=>Object.values(views).forEach(v=>{const w=v.el.clientWidth,h=v.el.clientHeight;if(!w||!h)return;v.r.setSize(w,h,false);v.cam.aspect=w/h;v.cam.updateProjectionMatrix()});
+ const ro=new ResizeObserver(()=>{size();Object.values(views).forEach(v=>{if(v.box&&!v.anim&&!v.busy&&(v.mode==='half'||v.mode==='full')){const f=frameOf(v,v.mode);v.cam.position.copy(f[0]);v.ctl.target.copy(f[1])}})});
+ document.querySelectorAll('.panel').forEach(p=>ro.observe(p));
+ const up=new T.Vector3(0,1,0);
+ function frame(now){
+  if(!$('walk').classList.contains('on'))Object.values(views).forEach(v=>{
+   if(v.anim){const t=Math.min(1,(now-v.anim.t0)/v.anim.ms),e=ease(t);v.cam.position.lerpVectors(v.anim.fp,v.anim.tp,e);v.ctl.target.lerpVectors(v.anim.ft,v.anim.tt,e);if(t>=1){const r=v.anim.res;v.anim=null;r()}}
+   else if(v.mode==='half'&&v.box&&!reduce){v.cam.position.sub(v.ctl.target).applyAxisAngle(up,Math.sin(now/2600+v.el.dataset.i*2)*.0009).add(v.ctl.target)}
+   if(v.vals)for(const key in v.vals){const a=v.vals[key],t=Math.min(1,(now-a.t0)/a.ms);v[key]=a.from+(a.to-a.from)*ease(t);if(t>=1){delete v.vals[key];a.res()}}
+   if(v.box){const P=v.P,Q=v.Q;
+    if(v.luar){v.luar.position.y=-3*P;v.luar.visible=P<.995}
+    if(v.atas){v.atas.position.y=3*P;v.atas.visible=P<.995}
+    v.fade.forEach(([m,o])=>{m.opacity=o*(1-P)});v.drape.forEach(([m,o])=>{m.opacity=o*(1-.85*P)});
+    if(v.dalam)v.dalam.position.y=RISE*P;
+    v.plate.position.y=v.inBox.min.y-.15+RISE*P;v.plate.material.opacity=Math.min(1,P*1.4);v.plate.visible=P>.01;
+    v.lid.position.y=v.inBox.max.y+.08+RISE*P+3*Q;v.lid.material.opacity=.9*Math.min(1,P*1.6)*(1-Q);v.lid.visible=P>.01&&Q<.995;
+    const hv=(v.mode==='half'||v.mode==='full')?v.hoverTo:0;v.g1.material.opacity=hv===1?.22:0;v.g2.material.opacity=hv===2?.12:0;v.g1.visible=v.g2.visible=P<.05;
+    v.hemi.intensity=.8-.45*P;v.sun.intensity=1.8-1.2*P;v.warm1.intensity=2.2*P;v.warm2.intensity=1.6*P;
+   }
+   v.ctl.update();v.r.render(v.sc,v.cam);
+  });
+  requestAnimationFrame(frame);
+ }
+ size();requestAnimationFrame(frame);
+}
+renderList();
+}
+</script>
+</body>
+</html>
