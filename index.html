@@ -167,6 +167,23 @@ footer{font-size:12px;color:var(--mut);display:flex;justify-content:space-betwee
  .wfoot h3{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.line,.reveal{opacity:1;transform:none}}
+
+.presets{display:flex;flex-wrap:wrap;gap:4px 22px;margin:22px 0 6px;border-top:1px solid var(--ink);padding-top:10px}
+.presets button,.cari button{min-height:40px;font-family:ui-monospace,Consolas,monospace;font-size:13px;border-bottom:1px solid var(--rule)}
+.presets button:hover,.cari button:hover{color:var(--amb);border-color:var(--amb)}
+.cari{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13px;color:var(--mut);margin-bottom:14px}
+.cari button{color:var(--ink)}
+.cari>span{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+.cari label{display:flex;align-items:center;gap:8px}
+.cari input{width:8.5em;font:500 14px "Instrument Sans",sans-serif;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);min-height:40px;padding:0 4px}
+#sqlin{display:block;width:100%;font:13px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--tint);border:1px solid var(--rule);padding:12px 14px;resize:vertical}
+.sqlbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;margin:8px 0 14px;font-size:12px;color:var(--mut)}
+.sqlmsg{font-size:13px;color:var(--mut);margin:8px 0}
+.sqlmsg.err{color:#c4452f}
+.sqlscroll{overflow:auto;max-height:420px;border-top:1px solid var(--ink)}
+.sqlscroll table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.sqlscroll th,.sqlscroll td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--rule);white-space:nowrap}
+.sqlscroll th{font-weight:600;position:sticky;top:0;background:var(--paper)}
 </style>
 </head>
 <body>
@@ -181,7 +198,7 @@ footer{font-size:12px;color:var(--mut);display:flex;justify-content:space-betwee
     </div>
     <div class="list" id="list"></div>
     <button class="link go hide-open" id="heroCta">Mulai tur kamar →</button>
-    <p class="foot hide-open">Harga per bulan, Desember 2026. Gulir untuk ringkasan dan peta.</p>
+    <p class="foot hide-open">Harga per bulan, Desember 2026. <span id="dbstat"></span> Gulir untuk ringkasan dan peta.</p>
   </section>
   <section class="houses" id="houses" aria-label="Model 3D rumah kos"></section>
 </main>
@@ -234,6 +251,20 @@ footer{font-size:12px;color:var(--mut);display:flex;justify-content:space-betwee
   <p class="src reveal">Sumber angka: brosur The Araya untuk M-House (2020). Ketersediaan kamar sekarang bisa berbeda.</p>
 </div></section>
 
+<section class="band" style="padding-top:0" id="database"><div class="wrap">
+  <div class="head reveal"><h2>Database</h2><span>PostgreSQL 10 tabel, berjalan langsung di browser</span></div>
+  <p class="lede reveal" style="max-width:46em">Semua angka di halaman ini dibaca dari database <a href="carikos.sql">carikos.sql</a> yang disimpan di repo GitHub. Coba view dan stored procedure-nya, atau tulis query sendiri.</p>
+  <p class="sqlmsg" id="dbstat2"></p>
+  <div class="presets" id="presets">
+    <button data-q="tabel">10 tabel</button><button data-q="ringkas">v_ringkasan_kos</button><button data-q="tersedia">v_kamar_tersedia</button>
+    <button data-q="fasilitas">v_fasilitas_kamar</button><button data-q="bayar">v_riwayat_pembayaran</button><button data-q="sewa">sp_sewa_kamar + sp_bayar_sewa</button>
+  </div>
+  <div class="cari"><span>sp_cari_kamar</span><label>Harga maks <input id="qh" inputmode="numeric" value="1500000"></label><label>Jarak maks (km) <input id="qj" inputmode="decimal" value="1"></label><button data-q="cari">Cari</button></div>
+  <textarea id="sqlin" spellcheck="false" aria-label="Query SQL" rows="5"></textarea>
+  <div class="sqlbar"><button class="link" id="sqlrun">Jalankan (Ctrl+Enter)</button><button class="link" id="sqlreset">Reset database</button><span>Perubahan hanya berlaku di browsermu sampai halaman dimuat ulang.</span></div>
+  <div id="sqlout"></div>
+</div></section>
+
 <section class="band" style="padding-top:0"><div class="wrap">
   <div class="cta reveal"><h2>Lihat kamarnya dulu, baru survei.</h2><button class="link" id="endCta">Mulai tur kamar →</button></div>
 </div></section>
@@ -253,7 +284,7 @@ footer{font-size:12px;color:var(--mut);display:flex;justify-content:space-betwee
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script>
-{
+(async()=>{
 const KOS=[
  {id:'mh',file:'models/mhouse.json',img:'ext_mhouse.jpg',nama:'M House',sub:'Rumah deret beratap pelana',harga:1600000,jarak:0.5,ver:true,tipe:'Campur',ang:200,
   fas:['AC','WiFi','Kamar mandi dalam','Water heater','Kasur','Meja','Lemari'],kosong:1,total:2,half:0.32},
@@ -261,6 +292,7 @@ const KOS=[
   fas:['Kasur','Meteran listrik per kamar'],kosong:1,total:2,half:0.12},
  {id:'cz',file:'models/cozy.json',img:'ext_cozy.jpg',nama:'Cozy Araya II',sub:'Kos eksklusif, Cluster Asteria',harga:1400000,jarak:1.3,ver:true,tipe:'Campur',ang:315,
   fas:['AC','WiFi','TV','Water heater','Kasur','Parkir','CCTV'],kosong:1,total:2,half:0.28}];
+
 const $=id=>document.getElementById(id);
 const rp=n=>'Rp '+n.toLocaleString('id-ID');
 const km=n=>String(n).replace('.',',')+' km';
@@ -277,9 +309,11 @@ function renderList(){
 }
 $('sort').addEventListener('change',renderList);$('filter').addEventListener('change',renderList);
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openPanel(b.dataset.id)});
-$('stats').innerHTML=[[KOS.length,'kos di The Araya'],[km(Math.min(...KOS.map(k=>k.jarak))),'kos terdekat'],['Rp 1,4 jt','mulai per bulan'],[KOS.reduce((a,k)=>a+k.kosong,0),'kamar kosong']]
- .map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
-$('cards').innerHTML=KOS.map(k=>`<button class="kc reveal" data-go="${k.id}"><img src="${k.img}" alt="Tampak luar ${esc(k.nama)}" loading="lazy"><div><span><h3>${esc(k.nama)}</h3><p>${esc(k.sub)} · ${km(k.jarak)}</p></span><span class="pr">${rp(k.harga)}</span></div></button>`).join('');
+function renderStats(){$('stats').innerHTML=[[KOS.length,'kos di The Araya'],[km(Math.min(...KOS.map(k=>k.jarak))),'kos terdekat'],['Rp '+(Math.min(...KOS.map(k=>k.harga))/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt','mulai per bulan'],[KOS.reduce((a,k)=>a+k.kosong,0),'kamar kosong']]
+ .map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');}
+renderStats();
+function renderCards(){$('cards').innerHTML=KOS.map(k=>`<button class="kc reveal" data-go="${k.id}"><img src="${k.img}" alt="Tampak luar ${esc(k.nama)}" loading="lazy"><div><span><h3>${esc(k.nama)}</h3><p>${esc(k.sub)} · ${km(k.jarak)}</p></span><span class="pr">${rp(k.harga)}</span></div></button>`).join('');}
+renderCards();
 $('cards').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;scrollTo({top:0,behavior:reduce?'auto':'smooth'});openPanel(b.dataset.go)});
 { const cx=300,cy=205,S=165;let g='';
  [[0.5,'500 m'],[1,'1 km']].forEach(([d,t])=>{g+=`<circle class="r" cx="${cx}" cy="${cy}" r="${d*S}" fill="none" stroke-dasharray="3 5"/><text class="m" x="${cx+d*S+6}" y="${cy-6}" font-size="12" font-family="Instrument Sans">${t}</text>`});
@@ -530,7 +564,58 @@ else{
  size();requestAnimationFrame(frame);
 }
 renderList();
+
+// ================= DATABASE (PostgreSQL di browser, PGlite) =================
+const PGLITE='https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.6.1/dist/index.js';
+let DB=null,dbBusy=false;
+async function bootDB(){
+ const [{PGlite},sql]=await Promise.all([import(PGLITE),fetch('carikos.sql',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('carikos.sql '+r.status);return r.text()})]);
+ const db=new PGlite();await db.exec(sql);return db;
 }
+function setStat(t){$('dbstat').textContent=t;$('dbstat2').textContent=t}
+async function syncFromDB(){
+ const ring=(await DB.query('SELECT * FROM v_ringkasan_kos')).rows;
+ const fas=(await DB.query('SELECT * FROM v_fasilitas_kamar')).rows;
+ ring.forEach(r=>{const k=KOS.find(x=>x.nama===r.nama_kos);if(!k)return;
+  k.harga=Number(r.harga_mulai);k.jarak=Number(r.jarak_km);k.ver=r.pemilik_terverifikasi==='Ya';
+  k.kosong=Number(r.kamar_kosong);k.total=Number(r.jumlah_kamar);});
+ KOS.forEach(k=>{const f=fas.filter(x=>x.nama_kos===k.nama);if(f.length)k.fas=[...new Set(f.flatMap(x=>x.fasilitas.split(', ')))];});
+ renderList();renderStats();renderCards();
+}
+const PRESET={
+ tersedia:'SELECT * FROM v_kamar_tersedia ORDER BY harga_bulan;',
+ ringkas:'SELECT * FROM v_ringkasan_kos ORDER BY jarak_km;',
+ fasilitas:'SELECT * FROM v_fasilitas_kamar ORDER BY nama_kos, nomor_kamar;',
+ bayar:'SELECT * FROM v_riwayat_pembayaran ORDER BY tgl_bayar;',
+ sewa:"-- Mahasiswa baru menyewa kamar Bawah (id 2) di M House, lalu membayar\nINSERT INTO mahasiswa VALUES (4, 1, 'Dewi Lestari', 'dewi@mail.com', '081211110004');\nCALL sp_sewa_kamar(4, 4, 2, '2026-12-01', '2027-11-30');\nCALL sp_bayar_sewa(5, 4, '2026-12-01', 'QRIS');\nSELECT * FROM v_riwayat_pembayaran ORDER BY tgl_bayar;",
+ tabel:"SELECT 'kampus' AS tabel, COUNT(*) AS jumlah_baris FROM kampus\nUNION ALL SELECT 'mahasiswa' AS tabel, COUNT(*) AS jumlah_baris FROM mahasiswa\nUNION ALL SELECT 'pemilik' AS tabel, COUNT(*) AS jumlah_baris FROM pemilik\nUNION ALL SELECT 'kos' AS tabel, COUNT(*) AS jumlah_baris FROM kos\nUNION ALL SELECT 'jarak_kampus' AS tabel, COUNT(*) AS jumlah_baris FROM jarak_kampus\nUNION ALL SELECT 'kamar' AS tabel, COUNT(*) AS jumlah_baris FROM kamar\nUNION ALL SELECT 'fasilitas' AS tabel, COUNT(*) AS jumlah_baris FROM fasilitas\nUNION ALL SELECT 'kamar_fasilitas' AS tabel, COUNT(*) AS jumlah_baris FROM kamar_fasilitas\nUNION ALL SELECT 'sewa' AS tabel, COUNT(*) AS jumlah_baris FROM sewa\nUNION ALL SELECT 'pembayaran' AS tabel, COUNT(*) AS jumlah_baris FROM pembayaran;"
+};
+function showResult(res,ms){
+ const out=$('sqlout');
+ const last=[...res].reverse().find(r=>r.fields&&r.fields.length);
+ if(!last){out.innerHTML=`<p class="sqlmsg">Berhasil dijalankan (${ms} ms). Tidak ada tabel hasil.</p>`;return}
+ const f=last.fields.map(x=>x.name),rows=last.rows;
+ const val=v=>v===null?'<i>NULL</i>':esc(v instanceof Date?v.toISOString().slice(0,10):v);
+ out.innerHTML=`<p class="sqlmsg">${rows.length} baris · ${ms} ms</p><div class="sqlscroll"><table><thead><tr>${f.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${f.map(h=>`<td>${val(r[h])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+async function runSQL(){
+ if(!DB||dbBusy)return;dbBusy=true;const t0=performance.now();
+ try{const res=await DB.exec($('sqlin').value);showResult(res,Math.round(performance.now()-t0));await syncFromDB();}
+ catch(e){$('sqlout').innerHTML=`<p class="sqlmsg err">Error: ${esc(e.message)}</p>`}
+ finally{dbBusy=false}
+}
+$('sqlrun').addEventListener('click',runSQL);
+$('sqlin').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();runSQL()}});
+$('database').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;
+ if(b.dataset.q==='cari'){const h=parseInt($('qh').value)||0,j=parseFloat(String($('qj').value).replace(',','.'))||0;$('sqlin').value=`SELECT * FROM sp_cari_kamar(${h}, ${j});`}
+ else $('sqlin').value=PRESET[b.dataset.q];runSQL()});
+$('sqlreset').addEventListener('click',async()=>{if(dbBusy)return;dbBusy=true;setStat('Memuat ulang database…');
+ try{DB=await bootDB();await syncFromDB();setStat('Database direset ke isi carikos.sql.');$('sqlin').value=PRESET.ringkas;dbBusy=false;runSQL()}
+ catch(e){setStat('Gagal memuat database: '+e.message);dbBusy=false}});
+setStat('Memuat database PostgreSQL…');
+bootDB().then(async db=>{DB=db;await syncFromDB();setStat('Data langsung dari database PostgreSQL (carikos.sql).');$('sqlin').value=PRESET.ringkas;runSQL();})
+ .catch(e=>{console.warn(e);setStat('Database gagal dimuat, memakai data cadangan.');});
+})();
 </script>
 </body>
 </html>
