@@ -1,8 +1,5 @@
 -- DATABASE CARIKOS ARAYA (PostgreSQL)
--- File ini dijalankan otomatis oleh website memakai PGlite.
--- Ubah data di sini, upload ke GitHub, website ikut berubah.
-
--- DATABASE CARIKOS (10 TABEL)
+-- File ini dijalankan otomatis menggunakan PGlite.
 
 CREATE TABLE kampus (
     id_kampus INT PRIMARY KEY,
